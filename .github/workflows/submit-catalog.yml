@@ -1,0 +1,33 @@
+name: Submit to awesome-dsh-plugin
+
+# 为什么放在云端跑：
+# dsh 自带的定时任务是 deliveryMode: host —— 宿主进程不在就投递不了。
+# 而这个投稿对时间有硬要求（仓库必须创建满 24 小时），所以用 Actions。
+#
+# 幂等：已收录 / 已有开着的 PR / 仓库未满 24 小时，都会安全跳过。
+# 每天跑一次，失败或还没到条件就第二天自动重试；收录成功后自然变成空跑。
+
+on:
+  schedule:
+    # 每天 00:05 UTC（北京时间 08:05）
+    - cron: '5 0 * * *'
+  workflow_dispatch:
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Submit catalog entry
+        env:
+          CATALOG_TOKEN: ${{ secrets.CATALOG_TOKEN }}
+        run: node scripts/submit-catalog.mjs

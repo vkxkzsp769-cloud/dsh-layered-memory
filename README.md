@@ -85,35 +85,158 @@ L3  画像      跨场景的长期模式
 
 ## 安装
 
-```bash
-# 1) 打包（注意：Termux 可能没有 gzip，用 tar -cf + Node zlib）
-tar -cf pkg.tar --exclude=node_modules .
-node -e "require('fs').writeFileSync('dsh-layered-memory-0.5.1.tgz', require('zlib').gzipSync(require('fs').readFileSync('pkg.tar')))"
+### 第 0 步：确认 Node 版本
 
-# 2) 安装到 dsh profile
+dsh 当前发布版（`@deepseek-ai/dsh@0.2.2-rc.5`）要求 **Node.js ≥ 24.9.0**。
+
+```bash
+node -v          # 必须 ≥ v24.9.0
+npm -v
+```
+
+低于 24.9 会装不上或运行时报错，先升级 Node。
+
+### 第 1 步：安装 dsh 本体
+
+#### Termux / Android
+
+```bash
+pkg update -y
+pkg install -y nodejs git
+node -v                    # 确认 ≥ 24.9；低了先 pkg upgrade -y
+npm install -g @deepseek-ai/dsh
+dsh --version
+```
+
+#### Debian / Ubuntu
+
+```bash
+# 方式一：NodeSource（推荐，版本可控）
+curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
+sudo apt install -y nodejs git
+sudo npm install -g @deepseek-ai/dsh
+
+# 方式二：nvm（不污染系统 Node）
+#   先按 https://github.com/nvm-sh/nvm 安装 nvm，然后：
+nvm install 24 && nvm use 24
+npm install -g @deepseek-ai/dsh
+```
+
+#### Fedora / RHEL
+
+```bash
+sudo dnf install -y nodejs npm git
+node -v                    # 若 < 24.9，改用 NodeSource 源
+sudo npm install -g @deepseek-ai/dsh
+```
+
+#### Arch / Manjaro
+
+```bash
+sudo pacman -S --needed nodejs npm git
+sudo npm install -g @deepseek-ai/dsh
+```
+
+#### macOS
+
+```bash
+brew install node git
+node -v
+npm install -g @deepseek-ai/dsh
+```
+
+#### Windows（PowerShell）
+
+```powershell
+# 装 Node（选当前版，不是 LTS 旧版；需要 ≥ 24.9）
+winget install OpenJS.NodeJS
+
+# 关掉这个终端重开一个，让 PATH 生效
+node -v
+npm install -g @deepseek-ai/dsh
+dsh --version
+```
+
+> 装完 `dsh` 找不到命令：把 npm 全局 bin 加进 PATH。
+> 用 `npm config get prefix` 查路径（Windows 通常是 `%APPDATA%\npm`）。
+
+### 第 2 步：安装本插件
+
+**推荐：直接从 GitHub 安装**（会装成实体目录，依赖解析最稳）
+
+```bash
+dsh plugin --profile web add git+https://github.com/vkxkzsp769-cloud/dsh-layered-memory.git
+```
+
+**或者用 tarball**
+
+```bash
 dsh plugin --profile web add /绝对路径/dsh-layered-memory-0.5.1.tgz
 ```
 
-或让 Agent 用 `plugin_manager` 的 `install_bundle`。
+Windows 路径示例：
 
-> **不要用目录 `link:` 方式安装**：插件通过裸导入拿宿主能力，`link:` 会让 Node 按真实路径向上找
-> `node_modules`，在很多布局下解析不到，激活即 `failed to import`。
-
-### 装完先自检
-
-```bash
-node tools/verify-install.mjs
+```powershell
+dsh plugin --profile web add C:\Users\you\Downloads\dsh-layered-memory-0.5.1.tgz
 ```
 
-检查入口加载、五个宿主包解析、祖先链 `node_modules`、写入能力、路径判断。失败时直接告诉你卡在哪。
+也可以让 Agent 用 `plugin_manager` 的 `install_bundle`。
 
-### 各平台
+> ⚠️ **不要用目录 `link:` 方式安装**：插件通过裸导入拿宿主能力，`link:` 会让 Node 按真实路径向上找
+> `node_modules`，在很多布局下解析不到，激活即 `failed to import`。
+
+### 第 3 步：启动
+
+```bash
+dsh web                    # 启动 Web 界面
+# 或
+dsh --profile web
+```
+
+### 第 4 步：自检（可选但建议）
+
+```bash
+# Linux / macOS / Termux
+node ~/.dsh/profiles/web/node_modules/@dsh-local/dsh-layered-memory/tools/verify-install.mjs
+```
+
+```powershell
+# Windows
+node "$env:USERPROFILE\.dsh\profiles\web\node_modules\@dsh-local\dsh-layered-memory\tools\verify-install.mjs"
+```
+
+检查项：入口加载、五个宿主包解析、祖先链 `node_modules`、写入能力、路径判断。
+失败时会直接告诉你卡在哪一步。
+
+### 升级 / 卸载
+
+```bash
+# 升级：重新执行一次安装命令即可
+dsh plugin --profile web add git+https://github.com/vkxkzsp769-cloud/dsh-layered-memory.git
+
+# 卸载
+dsh plugin --profile web remove @dsh-local/dsh-layered-memory
+```
+
+> 插件代码变更后需要**重启 dsh** 才生效（Node 模块代次不刷新）；改配置不用重启。
+
+### 常见问题
+
+| 现象 | 处理 |
+|---|---|
+| `dsh: command not found` | npm 全局 bin 不在 PATH，用 `npm config get prefix` 查并加入 |
+| 插件装了但没反应 | 看 `~/.dsh/profiles/web/cordis.patch.yml` 是否含 `id: layered-memory`；重启 dsh |
+| `failed to import` | 跑 `tools/verify-install.mjs`，多半是宿主包解析不到 |
+| Termux 里 git https 报证书错误 | `export GIT_SSL_CAINFO=$PREFIX/etc/tls/cert.pem` |
+| Termux 里 `tar -czf` 失败 | gzip 缺依赖，改用 `tar -cf` + Node zlib 打包 |
+
+### 各平台额外注意
 
 | 平台 | 注意 |
 |---|---|
-| **Termux / Android** | Node ≥ 18；`tar -czf` 可能因 gzip 缺依赖失败；不要从 `/sdcard` 安装 |
+| **Termux / Android** | 不要从 `/sdcard` 安装（FUSE 上会变成 `link:`）|
 | **Linux / macOS** | 确认 `~/.dsh/profiles/node_modules` 能找到 `@deepseek-ai/*` |
-| **Windows** | 用 tarball 安装（目录安装要建符号链接，普通用户无权限）；`C:\...` 路径可正常使用 |
+| **Windows** | 用 tarball 或 git 安装（目录安装要建符号链接，普通用户无权限）；`C:\...` 路径已支持 |
 
 ## 配置
 

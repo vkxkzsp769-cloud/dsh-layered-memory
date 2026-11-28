@@ -1,0 +1,49 @@
+# dsh-memory-layered 的 bundle patch：把插件行插进 profile 花名册。
+#
+# 这里的 config 只是「常用旋钮的起点」。想改任意一项：在 profile 自己的
+# cordis.patch.yml 里用同一个 id (layered-memory) 覆盖即可。
+#
+# ⚠️ 匹配 id 的 override 会**整段替换** config，所以覆盖时要把你要的字段写全。
+- insert:
+    - id: layered-memory
+      name: '@dsh-local/dsh-layered-memory'
+      config:
+        enabled: true
+
+        # —— 预算：决定每层占用多少上下文 ——
+        maxAtomTokens: 40
+        maxScenarioTokens: 120
+        maxPersonaLines: 10
+        maxInjectTokens: 280
+
+        # —— 容量：决定记忆库能长多大 ——
+        maxAtoms: 400
+        maxScenarios: 60
+
+        # —— L1 提炼节奏 ——
+        autoCapture: true
+        captureDebounceMs: 5000
+        captureMinChars: 16
+        atomsPerPass: 5
+        extractMaxChars: 1600
+
+        # —— L2 场景组织节奏 ——
+        organizeEveryNAtoms: 6
+        organizeMinIntervalMs: 600000
+        scenarioSettleDays: 14
+
+        # —— L3 画像重建节奏 ——
+        personaRebuildEvery: 4
+        personaMinScenarios: 2
+
+        # —— 注入开关 ——
+        # 常驻记忆进 system 段（界面上看不到）；不追加到用户消息
+        injectAlwaysOn: true
+        maxScenarioIndex: 3
+        # 把「按轮召回」追加到用户消息（默认关：会显示成用户自己说的话）
+        autoInject: false
+        injectMinRelevance: 0.12
+
+        # —— 提炼模型：留空 = 跟随会话当前模型；想省钱就指一个便宜的 ——
+        summarizerProvider: ''
+        summarizerModel: ''

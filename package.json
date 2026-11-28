@@ -1,0 +1,38 @@
+{
+  "name": "@dsh-local/dsh-layered-memory",
+  "version": "0.5.1",
+  "private": true,
+  "type": "module",
+  "description": "分层长期记忆：L0 会话日志 → L1 原子事实 → L2 场景 → L3 画像，逐层提炼且每层可下钻回原始证据。",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  },
+  "meta": {
+    "title": "分层记忆",
+    "description": "按 L1 原子事实 / L2 场景 / L3 画像逐层提炼对话，上层给方向、下层留证据，任意条目可追溯回原始会话。"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "memory",
+    "long-term-memory",
+    "layered",
+    "l0-l3"
+  ],
+  "license": "MIT",
+  "files": [
+    "index.js",
+    "lib/*.js",
+    "tools/*.mjs",
+    "cordis.patch.yml",
+    "README.md",
+    "package.json"
+  ]
+}
